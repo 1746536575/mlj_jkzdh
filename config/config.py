@@ -4,7 +4,7 @@ BASE_URL = "https://vmen.mlj95.com/api"
 
 # ============== 测试用例配置 ==============
 # excel格式的测试用例文件配置 - 根据新项目修改
-EXCEL_FILE = "./data/测试用例.xlsx"
+EXCEL_FILE = "./data/工作簿111.xlsx"
 SHEET_NAME = "Sheet1"
 
 # ============== 数据库配置 ==============

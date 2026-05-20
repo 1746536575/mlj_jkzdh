@@ -1,0 +1,1 @@
+{'method': 'post', 'url': 'https://vmen.mlj95.com/api/open/sys/v1/sso/login', 'headers': None, 'params': None, 'data': None, 'json': {'username': '18822913190', 'password': 'f18822913190'}, 'files': None}
