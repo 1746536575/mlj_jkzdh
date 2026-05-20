@@ -1,19 +1,22 @@
-# 环境基准地址
-BASE_URL = "http://127.0.0.1:8888/api/private/v1"
+# ============== 环境配置 ==============
+# 环境基准地址 - 根据新项目修改
+BASE_URL = "https://vmen.mlj95.com/api"
 
-# excel格式的测试用例文件配置
-EXCEL_FILE = "./data/测试用例完整版.xlsx"
+# ============== 测试用例配置 ==============
+# excel格式的测试用例文件配置 - 根据新项目修改
+EXCEL_FILE = "./data/测试用例.xlsx"
 SHEET_NAME = "Sheet1"
 
-# mysql配置
-DB_HOST = "127.0.0.1"
+# ============== 数据库配置 ==============
+# mysql配置 - 根据新项目修改
+DB_HOST = "rm-wz9i096od1km430em.mysql.rds.aliyuncs.com"
 DB_PORT = 3306
-DB_NAME = "mydb"
-DB_USER = "root"
-DB_PASSWORD = "123456"
+DB_NAME = "malacca_member"
+DB_USER = "malacca"
+DB_PASSWORD = "yZSraMXT1vAkUTK3"
 
-# mysql资源销毁
-SQL1 = 'delete from sp_category where cat_name = "大码服装"'
-SQL2 = 'delete from sp_attribute where attr_name = "VIP尺码"'
-SQL3 = 'delete from sp_goods where goods_name = "大码牛仔裤+"'
-
+# ============== 数据清理配置 ==============
+# mysql资源销毁SQL - 根据新项目修改
+# SQL1 = ''
+# SQL2 = ''
+# SQL3 = ''
