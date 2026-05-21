@@ -7,24 +7,17 @@ from utils.dingtalk_utils import send_dingtalk_message, parse_allure_summary
 
 
 def main():
-    # 记录开始时间
-    start_time = time.time()
-    
     # 执行测试
     pytest.main(["-vs", "./testcases/test_runner.py", "--alluredir", "./report/json_report", "--clean-alluredir"])
     
     # 生成HTML报告
     os.system("allure generate ./report/json_report -o ./report/html_report --clean")
     
-    # 计算耗时
-    duration = round(time.time() - start_time, 2)
-    
     # 发送钉钉通知
     if DINGTALK_ENABLE and DINGTALK_WEBHOOK:
         # 解析测试摘要
         summary = parse_allure_summary("./report/json_report")
         summary["time"] = time.strftime("%Y-%m-%d %H:%M:%S")
-        summary["duration"] = f"{duration}秒"
         
         # 构建markdown消息内容
         content = f"""## 🧪 测试报告通知

@@ -31,7 +31,7 @@ DINGTALK_WEBHOOK = "https://oapi.dingtalk.com/robot/send?access_token=1859a09b55
 
 # 钉钉机器人加签密钥（开启加签时需要配置）
 # 获取方式：创建机器人时选择"加签"，系统会生成密钥
-DINGTALK_SECRET = ""
+DINGTALK_SECRET = "SEC36dd44dc1ca71dbd6ef540e8b13506c04ba758cdc4f5dc55d2900d5e5e6fcd8c"
 
 # 需要@的手机号列表（可选）
 DINGTALK_AT_MOBILES = [18822913190]

@@ -107,31 +107,50 @@ def parse_allure_summary(json_report_dir):
     }
     
     try:
-        suites_file = os.path.join(json_report_dir, "suites.json")
-        if os.path.exists(suites_file):
-            with open(suites_file, 'r', encoding='utf-8') as f:
-                suites_data = json.load(f)
+        import glob
+        
+        # 查找所有 result.json 文件
+        result_files = glob.glob(os.path.join(json_report_dir, "*-result.json"))
+        
+        total_duration = 0
+        
+        for result_file in result_files:
+            with open(result_file, 'r', encoding='utf-8') as f:
+                result_data = json.load(f)
                 
-                for suite in suites_data:
-                    summary["total"] += suite.get("children", {}).get("passed", 0)
-                    summary["total"] += suite.get("children", {}).get("failed", 0)
-                    summary["total"] += suite.get("children", {}).get("broken", 0)
-                    summary["total"] += suite.get("children", {}).get("skipped", 0)
-                    
-                    summary["passed"] += suite.get("children", {}).get("passed", 0)
-                    summary["failed"] += suite.get("children", {}).get("failed", 0)
-                    summary["broken"] += suite.get("children", {}).get("broken", 0)
-                    summary["skipped"] += suite.get("children", {}).get("skipped", 0)
+                # 获取测试状态
+                status = result_data.get("status", "unknown").lower()
+                
+                # 统计各状态数量
+                summary["total"] += 1
+                if status == "passed":
+                    summary["passed"] += 1
+                elif status == "failed":
+                    summary["failed"] += 1
+                elif status == "broken":
+                    summary["broken"] += 1
+                elif status == "skipped" or status == "pending":
+                    summary["skipped"] += 1
+                
+                # 计算执行时间
+                start = result_data.get("start", 0)
+                stop = result_data.get("stop", 0)
+                total_duration += (stop - start)
         
-        timeline_file = os.path.join(json_report_dir, "timeline.json")
-        if os.path.exists(timeline_file):
-            with open(timeline_file, 'r', encoding='utf-8') as f:
-                timeline_data = json.load(f)
-                if timeline_data:
-                    summary["duration"] = timeline_data[0].get("duration", "0ms")
+        # 格式化执行时间
+        if total_duration > 0:
+            if total_duration < 1000:
+                summary["duration"] = f"{total_duration}ms"
+            elif total_duration < 60000:
+                summary["duration"] = f"{round(total_duration / 1000, 2)}秒"
+            else:
+                minutes = int(total_duration / 60000)
+                seconds = round((total_duration % 60000) / 1000, 2)
+                summary["duration"] = f"{minutes}分{seconds}秒"
         
+        # 计算通过率
         if summary["total"] > 0:
-            summary["pass_rate"] = f"{round(summary["passed"] / summary["total"] * 100, 1)}%"
+            summary["pass_rate"] = f"{round(summary['passed'] / summary['total'] * 100, 1)}%"
     
     except Exception as e:
         print(f"解析测试报告失败: {e}")
