@@ -1,0 +1,159 @@
+import os
+import json
+import requests
+import zipfile
+import time
+
+
+def send_dingtalk_message(webhook_url, title, content, at_mobiles=None, is_at_all=False):
+    """
+    发送钉钉自定义机器人消息
+    
+    :param webhook_url: 钉钉机器人webhook地址
+    :param title: 消息标题
+    :param content: 消息内容（支持markdown格式）
+    :param at_mobiles: 需要@的手机号列表，如 ["13800138000"]
+    :param is_at_all: 是否@所有人
+    :return: 响应结果
+    """
+    headers = {"Content-Type": "application/json;charset=utf-8"}
+    
+    data = {
+        "msgtype": "markdown",
+        "markdown": {
+            "title": title,
+            "text": content
+        },
+        "at": {
+            "atMobiles": at_mobiles or [],
+            "isAtAll": is_at_all
+        }
+    }
+    
+    try:
+        response = requests.post(webhook_url, headers=headers, data=json.dumps(data))
+        return response.json()
+    except Exception as e:
+        print(f"发送钉钉消息失败: {e}")
+        return None
+
+
+def zip_report(report_dir, output_path):
+    """
+    压缩测试报告目录
+    
+    :param report_dir: 报告目录路径
+    :param output_path: 压缩包输出路径
+    :return: 压缩包路径
+    """
+    if os.path.exists(output_path):
+        os.remove(output_path)
+    
+    with zipfile.ZipFile(output_path, 'w', zipfile.ZIP_DEFLATED) as zipf:
+        for root, dirs, files in os.walk(report_dir):
+            for file in files:
+                file_path = os.path.join(root, file)
+                arcname = os.path.relpath(file_path, report_dir)
+                zipf.write(file_path, arcname)
+    
+    return output_path
+
+
+def parse_allure_summary(json_report_dir):
+    """
+    解析Allure报告的JSON摘要数据
+    
+    :param json_report_dir: Allure JSON报告目录
+    :return: 测试摘要字典
+    """
+    summary = {
+        "total": 0,
+        "passed": 0,
+        "failed": 0,
+        "broken": 0,
+        "skipped": 0,
+        "pass_rate": "0%",
+        "duration": "0ms"
+    }
+    
+    try:
+        # 读取suites.json获取测试结果
+        suites_file = os.path.join(json_report_dir, "suites.json")
+        if os.path.exists(suites_file):
+            with open(suites_file, 'r', encoding='utf-8') as f:
+                suites_data = json.load(f)
+                
+                for suite in suites_data:
+                    summary["total"] += suite.get("children", {}).get("passed", 0)
+                    summary["total"] += suite.get("children", {}).get("failed", 0)
+                    summary["total"] += suite.get("children", {}).get("broken", 0)
+                    summary["total"] += suite.get("children", {}).get("skipped", 0)
+                    
+                    summary["passed"] += suite.get("children", {}).get("passed", 0)
+                    summary["failed"] += suite.get("children", {}).get("failed", 0)
+                    summary["broken"] += suite.get("children", {}).get("broken", 0)
+                    summary["skipped"] += suite.get("children", {}).get("skipped", 0)
+        
+        # 读取timeline.json获取执行时间
+        timeline_file = os.path.join(json_report_dir, "timeline.json")
+        if os.path.exists(timeline_file):
+            with open(timeline_file, 'r', encoding='utf-8') as f:
+                timeline_data = json.load(f)
+                if timeline_data:
+                    summary["duration"] = timeline_data[0].get("duration", "0ms")
+        
+        # 计算通过率
+        if summary["total"] > 0:
+            summary["pass_rate"] = f"{round(summary["passed"] / summary["total"] * 100, 1)}%"
+    
+    except Exception as e:
+        print(f"解析测试报告失败: {e}")
+    
+    return summary
+
+
+def send_report_to_dingtalk(webhook_url, json_report_dir, at_mobiles=None):
+    """
+    发送测试报告到钉钉
+    
+    :param webhook_url: 钉钉机器人webhook
+    :param json_report_dir: Allure JSON报告目录
+    :param at_mobiles: 需要@的手机号列表
+    """
+    # 解析测试摘要
+    summary = parse_allure_summary(json_report_dir)
+    summary["time"] = time.strftime("%Y-%m-%d %H:%M:%S")
+    
+    # 构建markdown消息内容
+    content = f"""## 🧪 测试报告通知
+
+### 📊 测试概览
+- **执行时间**: {summary["time"]}
+- **耗时**: {summary["duration"]}
+- **测试用例总数**: {summary["total"]}
+- **通过数**: ✅ {summary["passed"]}
+- **失败数**: ❌ {summary["failed"]}
+- **异常数**: ⚠️ {summary["broken"]}
+- **跳过数**: ⏭️ {summary["skipped"]}
+- **通过率**: **{summary["pass_rate"]}**
+
+### 📁 报告路径
+`./report/html_report/`
+
+---
+*测试框架自动发送*"""
+    
+    # 发送消息
+    result = send_dingtalk_message(
+        webhook_url=webhook_url,
+        title="测试报告通知",
+        content=content,
+        at_mobiles=at_mobiles
+    )
+    
+    if result and result.get("errcode") == 0:
+        print("✅ 钉钉通知发送成功")
+    else:
+        print(f"❌ 钉钉通知发送失败: {result}")
+    
+    return result

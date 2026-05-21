@@ -20,3 +20,17 @@ DB_PASSWORD = "yZSraMXT1vAkUTK3"
 # SQL1 = ''
 # SQL2 = ''
 # SQL3 = ''
+
+# ============== 钉钉通知配置 ==============
+# 是否启用钉钉通知
+DINGTALK_ENABLE = True
+
+# 钉钉机器人webhook地址（需要在钉钉群中创建自定义机器人获取）
+# 创建方式：钉钉群 -> 群设置 -> 智能群助手 -> 添加机器人 -> 自定义机器人
+DINGTALK_WEBHOOK = ""
+
+# 需要@的手机号列表（可选）
+DINGTALK_AT_MOBILES = []
+
+# 是否@所有人（可选）
+DINGTALK_AT_ALL = False
