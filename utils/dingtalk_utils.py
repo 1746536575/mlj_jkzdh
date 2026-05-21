@@ -3,20 +3,50 @@ import json
 import requests
 import zipfile
 import time
+import hmac
+import hashlib
+import base64
+import urllib.parse
 
 
-def send_dingtalk_message(webhook_url, title, content, at_mobiles=None, is_at_all=False):
+def generate_signature(secret):
     """
-    发送钉钉自定义机器人消息
+    生成钉钉加签签名
+    
+    :param secret: 钉钉机器人加签密钥
+    :return: (timestamp, signature) 元组
+    """
+    timestamp = str(round(time.time() * 1000))
+    secret_enc = secret.encode('utf-8')
+    string_to_sign = f"{timestamp}\n{secret}"
+    string_to_sign_enc = string_to_sign.encode('utf-8')
+    hmac_code = hmac.new(secret_enc, string_to_sign_enc, digestmod=hashlib.sha256).digest()
+    signature = urllib.parse.quote_plus(base64.b64encode(hmac_code).decode('utf-8'))
+    return timestamp, signature
+
+
+def send_dingtalk_message(webhook_url, title, content, at_mobiles=None, is_at_all=False, secret=None):
+    """
+    发送钉钉自定义机器人消息（支持加签）
     
     :param webhook_url: 钉钉机器人webhook地址
     :param title: 消息标题
     :param content: 消息内容（支持markdown格式）
     :param at_mobiles: 需要@的手机号列表，如 ["13800138000"]
     :param is_at_all: 是否@所有人
+    :param secret: 钉钉机器人加签密钥（可选，开启加签时需要）
     :return: 响应结果
     """
     headers = {"Content-Type": "application/json;charset=utf-8"}
+    
+    # 如果配置了加签密钥，生成签名参数
+    if secret:
+        timestamp, signature = generate_signature(secret)
+        # 将签名参数拼接到URL中
+        if "?" in webhook_url:
+            webhook_url = f"{webhook_url}&timestamp={timestamp}&sign={signature}"
+        else:
+            webhook_url = f"{webhook_url}?timestamp={timestamp}&sign={signature}"
     
     data = {
         "msgtype": "markdown",
@@ -77,7 +107,6 @@ def parse_allure_summary(json_report_dir):
     }
     
     try:
-        # 读取suites.json获取测试结果
         suites_file = os.path.join(json_report_dir, "suites.json")
         if os.path.exists(suites_file):
             with open(suites_file, 'r', encoding='utf-8') as f:
@@ -94,7 +123,6 @@ def parse_allure_summary(json_report_dir):
                     summary["broken"] += suite.get("children", {}).get("broken", 0)
                     summary["skipped"] += suite.get("children", {}).get("skipped", 0)
         
-        # 读取timeline.json获取执行时间
         timeline_file = os.path.join(json_report_dir, "timeline.json")
         if os.path.exists(timeline_file):
             with open(timeline_file, 'r', encoding='utf-8') as f:
@@ -102,7 +130,6 @@ def parse_allure_summary(json_report_dir):
                 if timeline_data:
                     summary["duration"] = timeline_data[0].get("duration", "0ms")
         
-        # 计算通过率
         if summary["total"] > 0:
             summary["pass_rate"] = f"{round(summary["passed"] / summary["total"] * 100, 1)}%"
     
@@ -112,19 +139,18 @@ def parse_allure_summary(json_report_dir):
     return summary
 
 
-def send_report_to_dingtalk(webhook_url, json_report_dir, at_mobiles=None):
+def send_report_to_dingtalk(webhook_url, json_report_dir, at_mobiles=None, secret=None):
     """
-    发送测试报告到钉钉
+    发送测试报告到钉钉（支持加签）
     
     :param webhook_url: 钉钉机器人webhook
     :param json_report_dir: Allure JSON报告目录
     :param at_mobiles: 需要@的手机号列表
+    :param secret: 钉钉机器人加签密钥（可选）
     """
-    # 解析测试摘要
     summary = parse_allure_summary(json_report_dir)
     summary["time"] = time.strftime("%Y-%m-%d %H:%M:%S")
     
-    # 构建markdown消息内容
     content = f"""## 🧪 测试报告通知
 
 ### 📊 测试概览
@@ -143,12 +169,12 @@ def send_report_to_dingtalk(webhook_url, json_report_dir, at_mobiles=None):
 ---
 *测试框架自动发送*"""
     
-    # 发送消息
     result = send_dingtalk_message(
         webhook_url=webhook_url,
         title="测试报告通知",
         content=content,
-        at_mobiles=at_mobiles
+        at_mobiles=at_mobiles,
+        secret=secret
     )
     
     if result and result.get("errcode") == 0:

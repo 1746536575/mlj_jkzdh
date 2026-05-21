@@ -27,10 +27,14 @@ DINGTALK_ENABLE = True
 
 # 钉钉机器人webhook地址（需要在钉钉群中创建自定义机器人获取）
 # 创建方式：钉钉群 -> 群设置 -> 智能群助手 -> 添加机器人 -> 自定义机器人
-DINGTALK_WEBHOOK = ""
+DINGTALK_WEBHOOK = "https://oapi.dingtalk.com/robot/send?access_token=1859a09b555f5f1b081c79b6f4a425ef041220f54441a953a2a624d710a0b841"
+
+# 钉钉机器人加签密钥（开启加签时需要配置）
+# 获取方式：创建机器人时选择"加签"，系统会生成密钥
+DINGTALK_SECRET = ""
 
 # 需要@的手机号列表（可选）
-DINGTALK_AT_MOBILES = []
+DINGTALK_AT_MOBILES = [18822913190]
 
 # 是否@所有人（可选）
 DINGTALK_AT_ALL = False

@@ -2,7 +2,7 @@ import os
 import pytest
 import time
 
-from config.config import DINGTALK_ENABLE, DINGTALK_WEBHOOK, DINGTALK_AT_MOBILES, DINGTALK_AT_ALL
+from config.config import DINGTALK_ENABLE, DINGTALK_WEBHOOK, DINGTALK_SECRET, DINGTALK_AT_MOBILES, DINGTALK_AT_ALL
 from utils.dingtalk_utils import send_dingtalk_message, parse_allure_summary
 
 
@@ -51,7 +51,8 @@ def main():
             title="测试报告通知",
             content=content,
             at_mobiles=DINGTALK_AT_MOBILES,
-            is_at_all=DINGTALK_AT_ALL
+            is_at_all=DINGTALK_AT_ALL,
+            secret=DINGTALK_SECRET
         )
         
         if result and result.get("errcode") == 0:
